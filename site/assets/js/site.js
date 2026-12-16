@@ -12,7 +12,7 @@
      its reCAPTCHA / rate limiting if spam appears.
      ------------------------------------------------------------------ */
   var FORM_CONFIG = {
-    enabled: false,
+    enabled: true,
     endpoint: "https://api.emailjs.com/api/v1.0/email/send",
     serviceId: "service_zztau9k",
     templateId: "template_eqhprd2",

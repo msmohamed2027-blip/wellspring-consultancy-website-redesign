@@ -57,18 +57,20 @@ You need Python 3.8+ and Pillow (`pip install Pillow`).
 
 If something goes wrong, unzip the backup from step 1 into `public_html` to restore the old site.
 
-## Turning on the contact form
+## Contact form (EmailJS)
 
-The form validates input, includes spam traps (a hidden field, a minimum fill time and a cooldown between messages), and shows clear errors. **It does not send anything until you switch it on.** Until then, it tells visitors their message was *not* sent and offers a pre-filled email or the phone number instead. It never shows a fake success message.
+**The form is switched on.** It sends inquiries through the **EmailJS account the old site already used** (service `service_zztau9k`, template `template_eqhprd2`) to info@wellspring-consultancy.com. It validates input and includes spam traps (a hidden field, a minimum fill time and a one-minute cooldown). It shows "sent" only after EmailJS confirms delivery. If sending fails, it shows an error, keeps what the visitor typed, and offers the email address and phone number.
 
-It's set up for the **EmailJS account the old site already used** (service `service_zztau9k`, template `template_eqhprd2`). To switch it on:
+Settings live in `FORM_CONFIG` at the top of `site/assets/js/site.js`.
 
-1. In the EmailJS dashboard, check that the service and template still exist and that test emails reach info@wellspring-consultancy.com.
-2. Under **Account → Security**, restrict the key to the domain `wellspring-consultancy.com`. Consider turning on EmailJS's reCAPTCHA or rate limits too.
-3. Optionally, add `{{organization}}` and `{{service}}` to the email template. Both are also included in the subject and message, so the existing template works unchanged.
-4. In `site/assets/js/site.js`, change `enabled: false` to `enabled: true`.
-5. Run `python3 tools/build_pages.py` so pages pick up the new file version, then upload `site/assets/js/site.js` and all the `.html` files.
-6. Send a real test inquiry and confirm it arrives.
+**Before relying on it, in the EmailJS dashboard:**
+
+1. Check that the service and template above still exist and are active, and that the email goes to info@wellspring-consultancy.com.
+2. Under **Account → Security**, limit the key to the domain `wellspring-consultancy.com`. Consider turning on EmailJS's reCAPTCHA or rate limits too.
+3. Optionally, add `{{organization}}` and `{{service}}` to the email template. Both are already included in the subject and message, so the existing template works unchanged.
+4. **After uploading the site,** send a real test inquiry from the live Contact page and confirm it arrives. Check the spam folder too.
+
+**To switch it off again:** set `enabled: false` in `site/assets/js/site.js`, run `python3 tools/build_pages.py`, and upload `site/assets/js/site.js` plus all the `.html` files. The form then tells visitors their message was *not* sent and offers a pre-filled email instead.
 
 The EmailJS "public key" is meant to be visible in the browser; it is not a secret password. The site loads no tracking or analytics scripts.
 
