@@ -1,0 +1,61 @@
+# Publishes the website in site/ to GitHub Pages (free hosting) whenever main changes.
+#
+# The address comes from the repository variable SITE_URL (Settings > Secrets and variables >
+# Actions > Variables). Without it, the free address https://<owner>.github.io/<repo> is used.
+# When a custom domain such as wellspring-consultancy.com points here, set SITE_URL to it.
+name: Deploy website to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Pillow (reads image sizes)
+        run: pip install Pillow
+
+      - name: Build pages for this address
+        env:
+          SITE_URL: ${{ vars.SITE_URL || format('https://{0}.github.io/{1}', github.repository_owner, github.event.repository.name) }}
+        run: |
+          echo "Building for $SITE_URL"
+          python3 tools/build_pages.py
+          # .htaccess is only for Apache hosts; GitHub Pages would just serve it as a file.
+          rm -f site/.htaccess
+          # A custom domain needs a CNAME file in the published folder.
+          host="${SITE_URL#https://}"; host="${host%%/*}"
+          case "$host" in *.github.io) ;; *) echo "$host" > site/CNAME ;; esac
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

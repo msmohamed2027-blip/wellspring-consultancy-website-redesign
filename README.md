@@ -45,7 +45,33 @@ python3 tools/optimize_images.py
 
 You need Python 3.8+ and Pillow (`pip install Pillow`).
 
-## Deploying to Hostinger
+## Free hosting on GitHub Pages
+
+The site is published free on GitHub Pages by `.github/workflows/pages.yml` every time `main` changes. The address is:
+
+**https://msmohamed2027-blip.github.io/wellspring-consultancy-website-redesign/**
+
+- To publish, push to `main`. To re-run by hand, use **Actions → Deploy website to GitHub Pages → Run workflow**.
+- **One-time setting:** under **Settings → Pages → Build and deployment**, set **Source** to **GitHub Actions**.
+- Because the free address is a sub-folder, the workflow builds the pages with that path in front of every link. The copy of `site/` saved in the repository is built for `https://wellspring-consultancy.com`.
+
+### Using wellspring-consultancy.com instead (still free)
+
+GitHub Pages hosts a custom domain at no cost; you only keep paying for the domain itself.
+
+1. In the repository, go to **Settings → Secrets and variables → Actions → Variables** and add `SITE_URL` = `https://wellspring-consultancy.com`. Then re-run the workflow, which also creates the `CNAME` file.
+2. Under **Settings → Pages → Custom domain**, enter `wellspring-consultancy.com`, then tick **Enforce HTTPS** once it's offered.
+3. At your domain's DNS provider, point the domain to GitHub, following GitHub's guide "Managing a custom domain for your GitHub Pages site":
+   - Four `A` records for `@`: `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153`.
+   - A `CNAME` record for `www` pointing to `msmohamed2027-blip.github.io`.
+   - Remove the old records that point to Hostinger. Leave email (`MX`) records alone, so info@ email keeps working.
+4. In EmailJS, under **Account → Security**, allow whichever domains the site uses.
+
+**Notes on GitHub Pages:**
+- It ignores `.htaccess`, so the extra security headers and the redirects for old URLs don't apply there.
+- HTTPS and compression are provided automatically.
+
+## Deploying to Hostinger (alternative)
 
 1. **Back up the current site.** In hPanel, open **Files → File Manager → public_html**, select everything, and **Compress** it to a zip. Download the zip.
 2. **Upload the new site.** Upload the *contents* of `site/` (not the folder itself) into `public_html`, including the hidden `.htaccess` file. Overwrite `index.html` when asked. To upload by FTP instead, use the FTP details from hPanel's **Files → FTP Accounts** page.
@@ -66,7 +92,7 @@ Settings live in `FORM_CONFIG` at the top of `site/assets/js/site.js`.
 **Before relying on it, in the EmailJS dashboard:**
 
 1. Check that the service and template above still exist and are active, and that the email goes to info@wellspring-consultancy.com.
-2. Under **Account → Security**, limit the key to the domain `wellspring-consultancy.com`. Consider turning on EmailJS's reCAPTCHA or rate limits too.
+2. Under **Account → Security**, limit the key to the domains the site uses: `msmohamed2027-blip.github.io` and/or `wellspring-consultancy.com`. Consider turning on EmailJS's reCAPTCHA or rate limits too.
 3. Optionally, add `{{organization}}` and `{{service}}` to the email template. Both are already included in the subject and message, so the existing template works unchanged.
 4. **After uploading the site,** send a real test inquiry from the live Contact page and confirm it arrives. Check the spam folder too.
 

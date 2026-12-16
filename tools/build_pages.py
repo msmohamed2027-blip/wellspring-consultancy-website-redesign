@@ -10,6 +10,8 @@ Needs Python 3.8+ and Pillow (only to read image sizes).
 import base64
 import hashlib
 import json
+import os
+import re
 from datetime import date
 from html import escape
 from pathlib import Path
@@ -20,7 +22,11 @@ ROOT = Path(__file__).resolve().parent.parent
 SITE_DIR = ROOT / "site"
 IMG_DIR = SITE_DIR / "assets" / "img"
 
-SITE = "https://wellspring-consultancy.com"
+# Public address of the site. Override with the SITE_URL environment variable, e.g. for GitHub Pages:
+#   SITE_URL=https://user.github.io/repo-name python3 tools/build_pages.py
+# Any path in it (here "/repo-name") is added in front of every internal link.
+SITE = os.environ.get("SITE_URL", "https://wellspring-consultancy.com").rstrip("/")
+BASE_PATH = re.sub(r"^https?://[^/]+", "", SITE)
 NAME = "Wellspring Consultancy LLC"
 PHONE_DISPLAY = "+1 (320) 292-2730"
 PHONE_TEL = "+13202922730"
@@ -1097,12 +1103,22 @@ def not_found():
 # ---------------------------------------------------------------------------
 # Build
 # ---------------------------------------------------------------------------
+def with_base_path(html):
+    """Prefix root-relative links ("/about/", "/assets/...") with BASE_PATH when the site lives in a sub-folder."""
+    if not BASE_PATH:
+        return html
+    html = re.sub(r'((?:href|src|data-full|action)=")/(?!/)', rf"\1{BASE_PATH}/", html)
+    html = re.sub(r'(srcset="[^"]*")', lambda m: re.sub(r'(^srcset="|, )/(?!/)', rf"\1{BASE_PATH}/", m.group(1)), html)
+    return html
+
+
 def write(path, html):
     out = SITE_DIR / (path.strip("/") + "/index.html" if path.endswith("/") and path != "/" else path.lstrip("/") or "index.html")
     if path == "/":
         out = SITE_DIR / "index.html"
     out.parent.mkdir(parents=True, exist_ok=True)
     html = "\n".join(line.rstrip() for line in html.splitlines()) + "\n"
+    html = with_base_path(html)
     out.write_text(html, encoding="utf-8")
     return out
 
@@ -1137,10 +1153,10 @@ def main():
     (SITE_DIR / "sitemap.xml").write_text("\n".join(sm) + "\n", encoding="utf-8")
     (SITE_DIR / "robots.txt").write_text(f"User-agent: *\nAllow: /\n\nSitemap: {SITE}/sitemap.xml\n", encoding="utf-8")
     (SITE_DIR / "site.webmanifest").write_text(json.dumps({
-        "name": NAME, "short_name": "Wellspring", "start_url": "/", "display": "browser",
+        "name": NAME, "short_name": "Wellspring", "start_url": f"{BASE_PATH}/", "display": "browser",
         "background_color": "#ffffff", "theme_color": "#0c1a36",
-        "icons": [{"src": "/assets/img/icon-192.png", "sizes": "192x192", "type": "image/png"},
-                  {"src": "/assets/img/icon-512.png", "sizes": "512x512", "type": "image/png"}],
+        "icons": [{"src": f"{BASE_PATH}/assets/img/icon-192.png", "sizes": "192x192", "type": "image/png"},
+                  {"src": f"{BASE_PATH}/assets/img/icon-512.png", "sizes": "512x512", "type": "image/png"}],
     }, indent=2) + "\n", encoding="utf-8")
     # Keep the CSP hash in .htaccess in step with the inline script.
     ht = SITE_DIR / ".htaccess"
